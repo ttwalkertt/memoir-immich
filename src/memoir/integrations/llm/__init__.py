@@ -33,7 +33,13 @@ class Turn(BaseModel):
     output_schema: dict[str, JsonValue] | None = None
 
 
+class TokenUsage(BaseModel):
+    input_tokens: int
+    output_tokens: int
+
+
 class Reply(BaseModel):
+    usage: TokenUsage | None = None
     text: str = ""
     calls: tuple[ToolCall, ...] = ()
     structured: JsonValue = None

@@ -1,4 +1,4 @@
-"""Generate the four HTTP operations from the pinned upstream OpenAPI document."""
+"""Generate the supported HTTP operations from the pinned upstream OpenAPI document."""
 
 import hashlib
 import json
@@ -16,6 +16,7 @@ names = {
     "getServerVersion": "VERSION",
     "validateAccessToken": "AUTH",
     "getAssetInfo": "ASSET",
+    "searchAssets": "SEARCH",
     "viewAsset": "PREVIEW",
 }
 lines = [

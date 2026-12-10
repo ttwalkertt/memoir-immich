@@ -9,6 +9,15 @@ def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(prog="memoir")
     groups = cli.add_subparsers(dest="group", required=True)
     groups.add_parser("doctor")
+    groups.add_parser(
+        "smoke",
+        help="Run live diagnostics and send one Immich preview to the configured model",
+    ).add_argument(
+        "--send-one-photo",
+        action="store_true",
+        required=True,
+        help="authorize external analysis for this run",
+    )
     groups.add_parser("db").add_subparsers(dest="action", required=True).add_parser(
         "init"
     )

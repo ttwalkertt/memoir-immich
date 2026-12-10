@@ -3,4 +3,5 @@
 ASSET = ("GET", "assets/{id}")
 PREVIEW = ("GET", "assets/{id}/thumbnail")
 AUTH = ("POST", "auth/validateToken")
+SEARCH = ("POST", "search/metadata")
 VERSION = ("GET", "server/version")

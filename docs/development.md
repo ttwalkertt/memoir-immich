@@ -26,9 +26,11 @@ The lock records exact artifacts and hashes. CI installs uv and runs the same co
 
 `memoir doctor` checks configuration, dependency versions, database revision and optional authenticated connectivity. A missing database returns 1 and suggests initialization. Invalid settings or command syntax return 2. Operational failures return 1. API errors omit response bodies and credentials. DEBUG logging does not enable HTTP tracing.
 
+Connection errors distinguish DNS lookup, certificate verification, other TLS handshake failures, refused connections, unavailable network routes and timeouts when the transport supplies a typed cause. Unclassified failures remain a general network error. Diagnostics omit raw exception text, configured URLs and credentials. A DNS failure occurs before certificate trust or authentication can be tested.
+
 ## Adapter qualification
 
-Use the exact live commands in the README on a machine that trusts and can reach the server. CI never passes `--live`. A version mismatch stops access. For a new release inspect its tagged OpenAPI paths, permissions, schemas and response media types, update the digest, regenerate and review the narrow contract, then rerun synthetic and opt-in live tests. Read the existing architecture before expanding discovery.
+The explicitly enabled live test discovers one account-accessible still and checks metadata and preview retrieval without displaying the photograph. An empty search fails qualification with an explanatory message. Use the live commands in the README on a machine that trusts and can reach the server. CI never passes `--live`. A version mismatch stops access. For a new release inspect its tagged OpenAPI paths, permissions, schemas and response media types, update the digest, regenerate and review the narrow contract, then rerun synthetic and opt-in live tests. Read the existing architecture before expanding discovery.
 
 To reproduce the current generated operations:
 
@@ -37,3 +39,34 @@ curl -fsSL https://raw.githubusercontent.com/immich-app/immich/v3.4.2/open-api/i
 uv run python scripts/generate_immich_contract.py /tmp/immich-openapi.json
 git diff --exit-code -- src/memoir/integrations/immich/operations.py
 ```
+
+## End-to-end smoke test
+
+Run this explicitly when you authorize sending the **first discovered still photograph’s preview** to the configured provider. Each invocation can select a different photograph and incurs API usage. The default pytest suite and CI use synthetic inputs.
+
+```sh
+uv sync --locked
+uv run --locked --env-file .env memoir smoke --send-one-photo
+```
+
+Use the Immich settings in the README and set `MEMOIR_LLM_PROVIDER=openai`, `MEMOIR_LLM_MODEL` to a model supporting image input, function calls and structured output, and `MEMOIR_LLM_API_KEY` to the project key. Keep these settings in the ignored private environment file.
+
+The first provider request checks two randomly chosen colors against a generated PNG. The next two check the name and arguments of a local tool call and whether the model can return its fresh value. Memoir then authenticates to Immich, discovers one still, verifies metadata identity and retrieves the preview. The fourth provider request submits the preview with a request for one visible feature. The test requires a nonempty structured observation. Its factual accuracy on the personal photograph has no independent ground truth.
+
+Only image bytes and the analysis prompt are needed for the photo request. Memoir keeps the filename, installation and asset IDs, credentials and model observation out of the report. The OpenAI adapter requests `store=false`; provider-side retention follows the account’s applicable policies.
+
+A successful run exits 0. A failure reports the failing stage and exits nonzero. Check model capabilities and project access for provider errors, certificate trust and read/view permissions for Immich errors, and account visibility for empty discovery. Each successful provider response reports its input and output token counts when available.
+
+### Verified run · December 9, 2026
+
+The live CLI command above passed using OpenAI `gpt-6.1-terra` and the configured Immich 3.4.2 installation. All four model calls completed.
+
+| Check | Input tokens | Output tokens |
+| --- | ---: | ---: |
+| Synthetic image and connectivity | 47 | 26 |
+| Tool request | 53 | 15 |
+| Tool result | 89 | 13 |
+| Immich preview analysis | 279 | 21 |
+| **Total** | **468** | **75** |
+
+Counts vary with the model, generated probe and selected image.

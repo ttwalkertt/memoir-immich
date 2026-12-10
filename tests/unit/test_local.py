@@ -19,7 +19,6 @@ from memoir.repositories.database import database_status
         {"IMMICH_CA_FILE": "/missing.pem"},
         {"MEMOIR_LOG_LEVEL": "all"},
         {"MEMOIR_LLM_MODEL": "example"},
-        {"IMMICH_ASSET_IDS": "bad-id"},
     ],
 )
 def test_invalid_configuration(env):

@@ -1,6 +1,6 @@
 # 0002 — Photo access and inference boundaries
 
-**Status** Accepted for bootstrap.
+**Status** Accepted for bootstrap. [ADR 0003](0003-account-photo-access.md) supersedes the photo-ID restriction and deferred search decision.
 
 **Context** The eventual host, provider and permission to send real images to external inference remain open.
 

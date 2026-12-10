@@ -25,7 +25,6 @@ def doctor(settings: Settings) -> int:
     else:
         with connect(settings) as media:
             print(f"Immich {media.version} authenticated.")
-        print(f"Approved asset IDs configured: {len(settings.asset_ids)}")
     return 0 if state == "ready" else 1
 
 
@@ -35,7 +34,7 @@ def show_photos(media: PhotoTools, args: argparse.Namespace) -> None:
     else:
         photos = media.assets(args.limit)
         if not photos:
-            print("No approved photographs configured. Set IMMICH_ASSET_IDS.")
+            print("No accessible still photographs found.")
         for photo in photos:
             print(f"{photo.reference.asset_id}  {json.dumps(photo.filename)}")
 
@@ -54,6 +53,10 @@ def run(args: argparse.Namespace) -> int:
     for name in ("httpx", "httpcore", "sqlalchemy", "alembic"):
         logging.getLogger(name).setLevel(logging.WARNING)
     try:
+        if args.group == "smoke":
+            from memoir.smoke import run_smoke
+
+            return run_smoke(settings)
         if args.group == "doctor":
             return doctor(settings)
         if args.group == "db":
