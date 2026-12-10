@@ -8,6 +8,8 @@ from sqlalchemy.pool import NullPool
 
 from memoir.domain.interview import (
     Assertion,
+    AuthorReview,
+    Decision,
     Extraction,
     Interview,
     InterviewError,
@@ -79,16 +81,93 @@ class Interviews:
                 params,
             ).mappings()
             claims = db.execute(
-                text("""SELECT a.* FROM interview_assertion a JOIN interview_turn t
+                text("""SELECT a.id,a.turn_id,a.claim,a.origin,a.speaker,a.quote,a.corrects
+                FROM interview_assertion a JOIN interview_turn t
                 ON t.id=a.turn_id WHERE t.session_id=:session ORDER BY t.sequence,a.rowid"""),
                 params,
             ).mappings()
+            assertions = {
+                a.id: a for a in (Assertion.model_validate(row) for row in claims)
+            }
+            events = db.execute(
+                text("""SELECT r.* FROM assertion_review r
+                JOIN interview_assertion a ON a.id=r.assertion_id
+                JOIN interview_turn t ON t.id=a.turn_id
+                WHERE t.session_id=:session ORDER BY r.assertion_id,r.revision"""),
+                params,
+            ).mappings()
+            for event in events:
+                assertions[UUID(event["assertion_id"])].history.append(
+                    AuthorReview.model_validate(event)
+                )
             return Interview(
                 id=sid,
                 photograph=MediaReference.model_validate(ref),
                 turns=[TranscriptTurn.model_validate(t) for t in turns],
-                assertions=[Assertion.model_validate(c) for c in claims],
+                assertions=list(assertions.values()),
             )
+
+    def record_review(
+        self,
+        sid: UUID,
+        assertion: UUID,
+        decision: Decision,
+        *,
+        correction: str | None,
+        expected_revision: int,
+        request_id: UUID,
+    ) -> None:
+        if decision == "correct":
+            if correction is None or not correction.strip():
+                raise InterviewError(
+                    "Enter nonempty replacement wording for the correction."
+                )
+        elif decision not in ("confirm", "reject") or correction is not None:
+            raise InterviewError(
+                "Choose confirm, reject or correct. Only correct accepts replacement wording."
+            )
+        params = {
+            "sid": str(sid),
+            "assertion": str(assertion),
+            "request": str(request_id),
+            "revision": expected_revision + 1,
+            "decision": decision,
+            "correction": correction,
+        }
+        with self.transaction(write=True) as db:
+            found = db.execute(
+                text("""SELECT 1 FROM interview_assertion a JOIN interview_turn t
+                ON t.id=a.turn_id WHERE a.id=:assertion AND t.session_id=:sid"""),
+                params,
+            ).scalar()
+            if not found:
+                raise InterviewError("Unknown assertion in this session.")
+            previous = db.execute(
+                text("""SELECT assertion_id,revision,decision,correction FROM assertion_review
+                WHERE request_id=:request"""),
+                params,
+            ).one_or_none()
+            if previous is not None:
+                if tuple(previous) != (
+                    str(assertion),
+                    expected_revision + 1,
+                    decision,
+                    correction,
+                ):
+                    raise InterviewError(
+                        "Request ID already used for a different review."
+                    )
+                return
+            result = db.execute(
+                text("""INSERT INTO assertion_review(request_id,assertion_id,revision,decision,correction)
+                SELECT :request,:assertion,:revision,:decision,:correction
+                WHERE :revision=(SELECT coalesce(max(revision),0)+1 FROM assertion_review WHERE assertion_id=:assertion)"""),
+                params,
+            )
+            if result.rowcount != 1:
+                raise InterviewError(
+                    "Review changed. Display the assertions and review the current wording."
+                )
 
     def submit(
         self, sid: UUID, request: UUID, previous_turns: int, wording: str

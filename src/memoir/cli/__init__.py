@@ -36,6 +36,20 @@ def parser() -> argparse.ArgumentParser:
     interview.add_parser(
         "show", help="Display the private saved transcript and assertions"
     ).add_argument("session", type=UUID)
+    interview.add_parser(
+        "assertions",
+        help="List assertions, review revisions and quoted evidence locally",
+    ).add_argument("session", type=UUID)
+    for decision in ("confirm", "reject", "correct"):
+        cmd = interview.add_parser(
+            decision, help=f"{decision.capitalize()} an assertion locally"
+        )
+        cmd.add_argument("session", type=UUID)
+        cmd.add_argument("assertion", type=UUID)
+        cmd.add_argument("--after", type=int, help="Expected current review revision")
+        cmd.add_argument(
+            "--request-id", type=UUID, help="Stable ID for replaying this review"
+        )
     for action in ("reply", "retry"):
         cmd = interview.add_parser(action)
         cmd.add_argument("session", type=UUID)

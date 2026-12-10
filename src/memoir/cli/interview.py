@@ -1,4 +1,5 @@
 import argparse
+import json
 import sys
 from uuid import UUID, uuid4
 
@@ -23,6 +24,62 @@ def run_interview(settings: Settings, args: argparse.Namespace) -> int:
     session = store.load(args.session)
     if args.action == "show":
         print(session.model_dump_json(indent=2))
+        return 0
+    if args.action == "assertions":
+        print(
+            json.dumps(
+                [
+                    {
+                        "id": str(a.id),
+                        "revision": len(a.history),
+                        "review": a.review,
+                        "current_claim": a.current_claim,
+                        "extracted_claim": a.claim,
+                        "source_turn": str(a.turn_id),
+                        "source_speaker": a.speaker,
+                        "source_quote": a.quote,
+                        "extracted_origin": a.origin,
+                    }
+                    for a in session.assertions
+                ],
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return 0
+    if args.action in ("confirm", "reject", "correct"):
+        assertion = next(
+            (a for a in session.assertions if a.id == args.assertion), None
+        )
+        if assertion is None:
+            raise InterviewError("Unknown assertion in this session.")
+        revision = args.after
+        if revision is None:
+            revision = next(
+                (
+                    event.revision - 1
+                    for event in assertion.history
+                    if event.request_id == args.request_id
+                ),
+                len(assertion.history),
+            )
+        correction = None
+        if args.action == "correct":
+            if sys.stdin.isatty():
+                print(
+                    "Enter the corrected wording, then press Ctrl-D to save.",
+                    file=sys.stderr,
+                )
+            correction = sys.stdin.read()
+        store.record_review(
+            session.id,
+            assertion.id,
+            args.action,
+            correction=correction,
+            expected_revision=revision,
+            request_id=args.request_id or uuid4(),
+        )
+        print(f"Saved review revision {revision + 1}.")
         return 0
     if not (
         settings.llm_provider

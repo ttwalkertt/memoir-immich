@@ -99,3 +99,20 @@ uv run --locked pytest tests/integration/test_interview.py
 ```
 
 The restart test runs the CLI twice in separate spawned interpreters with synthetic photo and model adapters. The production database, migration, extraction validation and context reconstruction paths run in both processes. Session history currently grows with the interview and must fit the configured model’s context limit.
+
+### Review extracted assertions
+
+Back up the private database and run `uv run --env-file .env memoir db init` once to apply the review migration. Existing extractions start at review revision 0. Use the session UUID from `interview start` and select an assertion ID from the listing.
+
+```sh
+uv run --env-file .env memoir interview assertions <session-uuid>
+uv run --env-file .env memoir interview confirm <session-uuid> <assertion-uuid>
+uv run --env-file .env memoir interview reject <session-uuid> <assertion-uuid>
+uv run --env-file .env memoir interview correct <session-uuid> <assertion-uuid>
+```
+
+Choose one action for the selected assertion. For a correction, enter the full replacement wording on standard input and finish with Ctrl-D. This keeps private wording out of shell history. Confirm accepts the current wording, reject marks it unusable as a fact, and correct records the author's replacement as confirmed. Each action works locally without Immich or an LLM. To change a decision later, review the current wording and issue another action.
+
+The listing includes current wording, review state and revision alongside the extracted claim and its evidence quote. `interview show` includes the complete dated review history, the original turn and the selected photograph reference. To guard an edit against a concurrent change, pass `--after <listed-revision>`; to retry the same edit safely, reuse its `--request-id <uuid>`.
+
+Resume with the usual `interview reply <session-uuid> --send-context` command. The interviewer and extractor receive the latest wording and review state. A correction is attributed to the author. Rejected claims are explicitly marked so the model can reconcile them with the original transcript.
