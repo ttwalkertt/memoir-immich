@@ -2,7 +2,13 @@
 
 The first Alembic revision creates one application table, `media_reference`. Its primary key is a local UUID, and the pair of logical repository UUID and Immich asset UUID is unique. Database initialization creates an empty schema. Read-only CLI operations return references without inserting rows. A metadata timestamp describes the file and may record when a photograph was scanned.
 
-## Subsequent records
+## Implemented interview records
+
+Revision `0002_interviews` adds a session linked to one existing or newly created media reference. Each ordered turn stores the original user wording, submission time, assistant wording, reply time and the generating model. The pair of turn UUID and speaker identifies a single source message. The turn UUID also serves as the stable submission request ID. Times are UTC.
+
+Each extracted assertion stores its own UUID, the turn UUID, claim, origin, speaker, exact evidence quote and proposed review state. The source photograph is reachable through the session. The turn records which provider/model performed extraction, including successful extractions with zero claims. A proposed correction points to an earlier assertion in the same session. Both versions and both evidence quotes remain retrievable.
+
+## Broader conceptual model
 
 | Record | Links and meaning |
 | --- | --- |
@@ -19,4 +25,4 @@ The first Alembic revision creates one application table, `media_reference`. Its
 
 Keep origin separate from review. A direct user statement, imported metadata, model observation and model inference are different origins. Proposed, user-confirmed, disputed, superseded and rejected are review states. Confirmation records the author's acceptance of the account. Store conflicting claims side by side with links. Preserve original evidence and link corrections to superseded claims.
 
-Retain original date wording with optional bounds and precision. Unknown participants and approximate dates are valid. A missing or reimported photograph leaves memoir evidence intact. Require review before remapping a reference. Future writes need atomic, retry-safe saves and revision checks. The bootstrap implements only the identity table.
+Retain original date wording with optional bounds and precision. Unknown participants and approximate dates are valid. A missing or reimported photograph leaves memoir evidence intact. Require review before remapping a reference. Interview writes use short transactions and sequence checks. Explicit author review, cross-session synthesis and narrative revisions are future increments.

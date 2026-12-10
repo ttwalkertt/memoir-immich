@@ -34,6 +34,6 @@ Replace the angle-bracket argument with an accessible still photograph’s ID. L
 
 The installable CLI, packaged migration, read-only HTTP adapter, transport-independent photo tools and provider-neutral conversation contract are implemented. The API contract targets stable Immich 3.4.2. An explicit [end-to-end smoke test](docs/development.md#end-to-end-smoke-test) verifies the configured model, tool calling and analysis of one Immich preview. Its live transfer requires the `--send-one-photo` flag.
 
-Interviews, extraction, restart/resume, chapter generation, host selection and deployment are deferred. See the [M1 workflow](docs/roadmap.md), [architecture](docs/architecture.md), [data model](docs/data-model.md), [development and verification instructions](docs/development.md) and [decision records](docs/adr/README.md).
+Single-photo interviews now save the transcript and proposed assertions with quoted evidence in SQLite. Resume by session ID after restarting the CLI. See the [interview procedure](docs/development.md#photograph-based-interview). Assertion review, chapter generation, host selection and deployment remain deferred. See the [M1 workflow](docs/roadmap.md), [architecture](docs/architecture.md), [data model](docs/data-model.md), [development and verification instructions](docs/development.md) and [decision records](docs/adr/README.md).
 
 Maintained by [Tim Walker](https://github.com/ttwalkertt).

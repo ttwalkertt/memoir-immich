@@ -9,7 +9,9 @@ from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from memoir.config import Settings
+from memoir.domain.interview import InterviewError
 from memoir.integrations.immich.client import ImmichError, connect
+from memoir.integrations.llm.openai import ModelError
 from memoir.repositories.database import database_status, initialize
 from memoir.tools.photos import PhotoTools
 
@@ -53,6 +55,10 @@ def run(args: argparse.Namespace) -> int:
     for name in ("httpx", "httpcore", "sqlalchemy", "alembic"):
         logging.getLogger(name).setLevel(logging.WARNING)
     try:
+        if args.group == "interview":
+            from memoir.cli.interview import run_interview
+
+            return run_interview(settings, args)
         if args.group == "smoke":
             from memoir.smoke import run_smoke
 
@@ -68,7 +74,7 @@ def run(args: argparse.Namespace) -> int:
                     print(f"Immich {media.version} authenticated.")
                 else:
                     show_photos(media, args)
-    except ImmichError as exc:
+    except (InterviewError, ImmichError, ModelError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
     except (CommandError, SQLAlchemyError, sqlite3.Error, OSError, ValueError):

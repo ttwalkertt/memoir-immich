@@ -26,15 +26,11 @@ def _inputs(context: list[Message]) -> list[dict[str, object]]:
             )
             continue
         content: list[dict[str, str]] = []
-        if message.text:
-            content.append(
-                {
-                    "type": "output_text"
-                    if message.role == "assistant"
-                    else "input_text",
-                    "text": message.text,
-                }
-            )
+        if message.role == "assistant" and message.text:
+            # Replay durable assistant history as a Responses input message.
+            items.append({"role": "assistant", "content": message.text})
+        elif message.text:
+            content.append({"type": "input_text", "text": message.text})
         for image in message.images:
             data = base64.b64encode(image.data).decode("ascii")
             content.append(

@@ -27,6 +27,33 @@ def parser() -> argparse.ArgumentParser:
         "--limit", type=int, default=5, choices=range(1, 26)
     )
     media.add_parser("asset").add_argument("id", type=UUID)
+    interview = groups.add_parser("interview").add_subparsers(
+        dest="action", required=True
+    )
+    interview.add_parser(
+        "start", help="Start a session for one Immich photograph"
+    ).add_argument("asset", type=UUID)
+    interview.add_parser(
+        "show", help="Display the private saved transcript and assertions"
+    ).add_argument("session", type=UUID)
+    for action in ("reply", "retry"):
+        cmd = interview.add_parser(action)
+        cmd.add_argument("session", type=UUID)
+        cmd.add_argument(
+            "--send-context",
+            action="store_true",
+            required=True,
+            help="Authorize sending this session’s context and photograph to the provider",
+        )
+        if action == "reply":
+            cmd.add_argument(
+                "--request-id",
+                type=UUID,
+                help="Stable ID for replaying this submission",
+            )
+            cmd.add_argument(
+                "--after", type=int, help="Expected number of submitted turns"
+            )
     return cli
 
 

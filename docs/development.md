@@ -70,3 +70,32 @@ The live CLI command above passed using OpenAI `gpt-6.1-terra` and the configure
 | **Total** | **468** | **75** |
 
 Counts vary with the model, generated probe and selected image.
+
+## Photograph-based interview
+
+Back up an existing private database before upgrading it. The commands below use the configured SQLite path and a single Immich still. Keep your session ID for later retrieval. The transcript and model replies are private and appear on your terminal when you request them.
+
+```sh
+uv run --locked --env-file .env memoir db init
+uv run --locked --env-file .env memoir interview start <asset-uuid>
+uv run --locked --env-file .env memoir interview reply <session-uuid> --send-context
+uv run --locked --env-file .env memoir interview show <session-uuid>
+```
+
+Enter the recollection on standard input and finish with Ctrl-D on macOS/Linux. Each `reply` invocation starts a fresh CLI process. Use the same session UUID to continue. `show` reads the transcript, assertions and provenance locally, including partially completed turns. Each `--send-context` invocation authorizes sending this session’s transcript, proposed knowledge and selected preview to the configured model. The current CLI uses the OpenAI adapter. Only the interview request needs the preview. Extraction uses the saved exchange.
+
+The user message commits before photo retrieval or inference. The assistant reply commits before extraction. The assertion batch and extraction completion marker commit together after validation. If a turn is interrupted, use:
+
+```sh
+uv run --locked --env-file .env memoir interview retry <session-uuid> --send-context
+```
+
+Retry continues the unfinished stage. Previously saved transcript text is immutable. A provider call interrupted before its result commits may be billed again. Automated callers can supply a stable `--request-id` and `--after N` (expected prior turn count) to `reply`. Replaying identical input returns the saved result; a conflicting or stale submission fails.
+
+Run the restart and migration/recovery checks without private configuration:
+
+```sh
+uv run --locked pytest tests/integration/test_interview.py
+```
+
+The restart test runs the CLI twice in separate spawned interpreters with synthetic photo and model adapters. The production database, migration, extraction validation and context reconstruction paths run in both processes. Session history currently grows with the interview and must fit the configured model’s context limit.
